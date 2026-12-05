@@ -1,9 +1,40 @@
 services:
   passivbot:
-    build: .
+    profiles:
+      - default
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: passivbot:latest
     container_name: passivbot
-    restart: unless-stopped
+    restart: on-failure:5
     volumes:
       - ./:/app/
-    command: python start_bot.py binance_01 XMRUSDT live_configs/binance_default.json
+    working_dir: /app
+    # Default command runs src/main.py; override as needed
+
+  passivbot-live:
+    profiles:
+     - live
+    build:
+      context: .
+      dockerfile: Dockerfile_live
+    image: passivbot-live:latest
+    container_name: passivbot-live
+    restart: on-failure:5
+    environment:
+      PB_USER: ${PB_USER:-}
+      PB_CONFIG_PATH: ${PB_CONFIG_PATH:-/data/configs/live.json}
+      PB_API_KEYS_PATH: ${PB_API_KEYS_PATH:-/data/api-keys.json}
+      PB_LOG_DIR: ${PB_LOG_DIR:-/data/logs}
+      PB_MONITOR_ROOT: ${PB_MONITOR_ROOT:-/data/monitor}
+    volumes:
+      - ./configs/:/data/configs/:ro
+      - ./api-keys.json:/data/api-keys.json:ro
+      - ./logs/:/data/logs/
+      - ./monitor/:/data/monitor/
+    working_dir: /app
+    # Example:
+    # PB_USER=bitget_01 docker compose --profile live up passivbot-live
+    # command: ["--log-level", "info"]
     
